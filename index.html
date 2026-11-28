@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Kasir HTML5 - Cash, QRIS, Struk & Laporan Excel</title>
+  <!-- Library SheetJS untuk Export ke Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #ec4899;
+      --primary-dark: #db2777;
+      --secondary: #38bdf8;
+      --bg: #fdf2f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #fbcfe8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #fdf2f8 0%, #e0f2fe 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    header {
+      max-width: 1200px;
+      margin: 0 auto 20px;
+      background: var(--card);
+      padding: 16px 24px;
+      border-radius: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.1);
+      border: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      color: var(--primary-dark);
+    }
+
+    header span {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fffafc;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+
+    .sub-view {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: none;
+    }
+
+    .sub-view.active {
+      display: block;
+    }
+
+    .container.hidden {
+      display: none;
+    }
+
+    @media (max-width: 860px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .search-bar input, .search-bar select, .filter-controls select, .filter-controls input {
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      background: white;
+    }
+
+    .search-bar input {
+      flex: 1;
+    }
+
+    .search-bar input:focus, .search-bar select:focus, .customer-box input:focus, .filter-controls input:focus, .filter-controls select:focus {
+      border-color: var(--primary);
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    .product-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fffafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(236, 72, 153, 0.12);
+    }
+
+    .product-tag {
+      font-size: 0.72rem;
+      background: #e0f2fe;
+      color: #0284c7;
+      padding: 3px 8px;
+      border-radius: 20px;
+      width: fit-content;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .product-card h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .product-price {
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-add:hover {
+      background: var(--primary-dark);
+    }
+
+    /* Keranjang */
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .btn-clear {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-excel {
+      background: #16a34a;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-excel:hover {
+      background: #15803d;
+    }
+
+    .cart-list {
+      min-height: 120px;
+      max-height: 200px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .cart-item-info h4 {
+      font-size: 0.95rem;
+    }
+
+    .cart-item-info p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-controls button {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    /* Input Pelanggan */
+    .customer-box {
+      background: #fdf2f8;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .customer-box h3 {
+      font-size: 0.88rem;
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+    }
+
+    .customer-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 500px) {
+      .customer-inputs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .customer-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .auto-send-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Pilihan Metode Pembayaran */
+    .payment-methods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pay-method-btn {
+      padding: 10px;
+      border: 2px solid #cbd5e1;
+      background: white;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+
+    .pay-method-btn.active {
+      border-color: var(--primary);
+      background: #fdf2f8;
+      color: var(--primary-dark);
+    }
+
+    .qris-box {
+      display: none;
+      text-align: center;
+      background: white;
+      border: 1px dashed var(--primary);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .qris-box.active {
+      display: block;
+    }
+
+    .qris-box img {
+      width: 140px;
+      height: 140px;
+      margin: 6px auto;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      padding: 4px;
+    }
+
+    .qris-box p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .summary {
+      background: #f8fafc;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .summary-row.total {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      border-top: 1px solid #cbd5e1;
+      padding-top: 10px;
+    }
+
+    .summary input {
+      width: 150px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .btn-pay {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      background: linear-gradient(90deg, var(--primary), #6366f1);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-pay:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Tabel Riwayat & Laporan */
+    .history-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fdf2f8;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: #fffafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .stat-card span {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .stat-card strong {
+      font-size: 1.35rem;
+      color: var(--primary-dark);
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      background: #fdf2f8;
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+
+    .badge-wa {
+      background: #dcfce7;
+      color: #15803d;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .badge-email {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .badge-method {
+      background: #f3e8ff;
+      color: #7e22ce;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    /* Modal Struk */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .receipt {
+      background: white;
+      width: 100%;
+      max-width: 360px;
+      padding: 24px;
+      border-radius: 12px;
+      font-family: 'Courier New', Courier, monospace;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .receipt h2, .receipt p.center {
+      text-align: center;
+    }
+
+    .receipt hr {
+      border: none;
+      border-top: 1px dashed #94a3b8;
+      margin: 10px 0;
+    }
+
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .modal-actions button, .modal-actions a {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+
+    .btn-wa-send {
+      background: #22c55e;
+      color: white;
+      grid-column: span 2;
+    }
+
+    .btn-email-send {
+      background: #0284c7;
+      color: white;
+      grid-column: span 2;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptBox, #receiptBox * { visibility: visible; }
+      #receiptBox {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none;
+      }
+      .modal-actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Kasir & Digital Struk</h1>
+      <span id="tanggalHariIni"></span>
+    </div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tabKasir" onclick="switchTab('kasir')">Halaman Kasir</button>
+      <button class="tab-btn" id="tabRiwayat" onclick="switchTab('riwayat')">
+        Riwayat Transaksi (<span id="totalRiwayat">0</span>)
+      </button>
+      <button class="tab-btn" id="tabLaporan" onclick="switchTab('laporan')">
+        📊 Laporan & Excel
+      </button>
+    </div>
+  </header>
+
+  <!-- HALAMAN 1: KASIR -->
+  <main class="container" id="viewKasir">
+    <section class="panel">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Cari nama produk..." oninput="renderProducts()" />
+        <select id="categoryFilter" onchange="renderProducts()">
+          <option value="Semua">Semua Kategori</option>
+          <option value="Makanan">Makanan Berat</option>
+          <option value="Minuman">Minuman</option>
+          <option value="Camilan">Camilan</option>
+        </select>
+      </div>
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+
+    <aside class="panel">
+      <div class="cart-header">
+        <h2>Keranjang Pesanan</h2>
+        <button class="btn-clear" onclick="clearCart()">Kosongkan</button>
+      </div>
+
+      <div class="cart-list" id="cartList">
+        <p style="color: #94a3b8; text-align: center; margin-top: 40px;">Belum ada item dipilih</p>
+      </div>
+
+      <!-- Data Pelanggan untuk Struk Digital -->
+      <div class="customer-box">
+        <h3>Kirim Struk Digital ke Pelanggan (Opsional)</h3>
+        <div class="customer-inputs">
+          <input type="tel" id="noWaPelanggan" placeholder="No. WA tujuan (cth: 0812xxxx)" />
+          <input type="email" id="emailPelanggan" placeholder="Email tujuan pelanggan..." />
+        </div>
+        <label class="auto-send-check">
+          <input type="checkbox" id="autoRedirect" checked />
+          Otomatis buka WA / Gmail saat tombol Bayar diklik
+        </label>
+      </div>
+
+      <div class="summary">
+        <!-- Pilihan Metode Pembayaran -->
+        <div class="payment-methods">
+          <button type="button" class="pay-method-btn active" id="btnMethodCash" onclick="setPaymentMethod('Cash')">
+            💵 Cash (Tunai)
+          </button>
+          <button type="button" class="pay-method-btn" id="btnMethodQris" onclick="setPaymentMethod('QRIS')">
+            📱 QRIS
+          </button>
+        </div>
+
+        <div class="summary-row total">
+          <span>Total Tagihan</span>
+          <span id="totalHarga">Rp 0</span>
+        </div>
+
+        <!-- Area Input Cash -->
+        <div id="cashSection">
+          <div class="summary-row">
+            <label for="uangBayar">Uang Bayar (Rp)</label>
+            <input type="number" id="uangBayar" placeholder="0" min="0" oninput="hitungKembalian()" />
+          </div>
+          <div class="summary-row">
+            <span>Kembalian</span>
+            <strong id="kembalianText">Rp 0</strong>
+          </div>
+        </div>
+
+        <!-- Area QRIS -->
+        <div id="qrisSection" class="qris-box">
+          <strong>Scan QRIS untuk Membayar</strong>
+          <img id="qrisImage" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=QRIS-PEMBAYARAN-KASIR" alt="QR Code QRIS" />
+          <p>Pastikan nominal transfer sesuai total tagihan sebelum klik konfirmasi.</p>
+        </div>
+
+        <button class="btn-pay" id="btnBayar" onclick="prosesTransaksi()" disabled>
+          Bayar & Kirim Struk
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- HALAMAN 2: RIWAYAT TRANSAKSI -->
+  <section class="sub-view" id="viewRiwayat">
+    <div class="panel">
+      <div class="history-header">
+        <div>
+          <h2>Riwayat Semua Transaksi</h2>
+          <p style="font-size: 0.85rem; color: var(--muted);">Total Pendapatan Tercatat: <strong id="totalOmzet" style="color: var(--primary-dark);">Rp 0</strong></p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-excel" onclick="switchTab('laporan')">📊 Buka Laporan Excel</button>
+          <button class="btn-clear" onclick="hapusSemuaRiwayat()">Hapus Semua Riwayat</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Struk</th>
+              <th>Tanggal & Jam</th>
+              <th>Detail Pesanan</th>
+              <th>Metode</th>
+              <th>Total & Kembalian</th>
+              <th>Kontak Pelanggan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- HALAMAN 3: LAPORAN PENJUALAN & EXPORT EXCEL -->
+  <section class="sub-view" id="viewLaporan">
+    <div class="panel">
+      <div class="history-header">
+        <div>
+          <h2>Laporan Penjualan (Harian, Bulanan & Tahunan)</h2>
+          <p style="font-size: 0.85rem; color: var(--muted);">Pilih periode laporan lalu unduh ke format Microsoft Excel (.xlsx)</p>
+        </div>
+        <button class="btn-excel" onclick="exportLaporanExcel()">📥 Download Laporan Excel (.xlsx)</button>
+      </div>
+
+      <!-- Filter Periode -->
+      <div class="filter-bar">
+        <div class="filter-controls">
+          <label for="jenisLaporan" style="font-weight: 600; font-size: 0.9rem;">Periode:</label>
+          <select id="jenisLaporan" onchange="ubahJenisLaporan()">
+            <option value="harian">Laporan Per Hari</option>
+            <option value="bulanan">Laporan Per Bulan</option>
+            <option value="tahunan">Laporan Per Tahun</option>
+            <option value="semua">Semua Transaksi</option>
+          </select>
+
+          <input type="date" id="filterTanggal" onchange="renderLaporan()" />
+          <input type="month" id="filterBulan" style="display: none;" onchange="renderLaporan()" />
+          <select id="filterTahun" style="display: none;" onchange="renderLaporan()"></select>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--muted);" id="labelPeriodeAktif"></div>
+      </div>
+
+      <!-- Ringkasan Statistik -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Jumlah Transaksi</span>
+          <strong id="lapJumlahTrx">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Total Item Terjual</span>
+          <strong id="lapTotalItem">0 pcs</strong>
+        </div>
+        <div class="stat-card">
+          <span>Total Pendapatan (Omzet)</span>
+          <strong id="lapTotalOmzet">Rp 0</strong>
+        </div>
+      </div>
+
+      <!-- Tabel Rekap Laporan -->
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>ID Struk</th>
+              <th>Waktu Transaksi</th>
+              <th>Metode</th>
+              <th>Item Terjual</th>
+              <th>Qty</th>
+              <th>Total Tagihan</th>
+              <th>Kontak Pelanggan</th>
+            </tr>
+          </thead>
+          <tbody id="laporanTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL STRUK PEMBAYARAN -->
+  <div class="modal" id="receiptModal">
+    <div class="receipt" id="receiptBox">
+      <h2>STRUK PEMBAYARAN</h2>
+      <p class="center" style="font-size: 0.78rem;" id="strukId"></p>
+      <p class="center" style="font-size: 0.78rem;" id="strukTanggal"></p>
+      <p class="center" style="font-size: 0.78rem;" id="strukKontak"></p>
+      <hr />
+      <div id="strukItems"></div>
+      <hr />
+      <div class="receipt-line"><strong>TOTAL</strong><strong id="strukTotal"></strong></div>
+      <div class="receipt-line"><span>METODE</span><span id="strukMetode"></span></div>
+      <div class="receipt-line"><span>BAYAR</span><span id="strukBayar"></span></div>
+      <div class="receipt-line"><span>KEMBALI</span><span id="strukKembali"></span></div>
+      <hr />
+      <p class="center" style="font-size: 0.8rem;">Terima kasih sudah berbelanja!</p>
+
+      <div class="modal-actions">
+        <a id="btnKirimWaModal" class="btn-wa-send" target="_blank" style="display: none;">Kirim Struk ke WhatsApp</a>
+        <a id="btnKirimEmailModal" class="btn-email-send" target="_blank" style="display: none;">Kirim Struk ke Gmail</a>
+        <button style="background:#38bdf8; color:white;" onclick="window.print()">Cetak PDF</button>
+        <button style="background:#e2e8f0;" onclick="tutupModal()">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "Nasi Bakar Ayam Suwir", price: 8000, category: "Makanan" },
+      { id: 2, name: "Sate Taichan (6 Tsk)", price: 10000, category: "Makanan" },
+      { id: 3, name: "Lontong", price: 3000, category: "Makanan" },
+      { id: 4, name: "Bakaran", price: 2000, category: "Camilan" },
+      { id: 5, name: "Es Teh Manis", price: 3000, category: "Minuman" }
+    ];
+
+    let cart = [];
+    let selectedPaymentMethod = "Cash";
+
+    const formatRupiah = (angka) => "Rp " + angka.toLocaleString("id-ID");
+
+    function formatNomorWA(nomor) {
+      let clean = nomor.replace(/\D/g, "");
+      if (clean.startsWith("0")) {
+        clean = "62" + clean.slice(1);
+      }
+      return clean;
+    }
+
+    function getWaktuLengkap(dateObj = new Date()) {
+      const tgl = dateObj.toLocaleDateString("id-ID", {
+        day: "2-digit", month: "short", year: "numeric"
+      });
+      const jam = dateObj.toLocaleTimeString("id-ID", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+      return `${tgl}, ${jam} WIB`;
+    }
+
+    function getLocalISODate(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTanggalTransaksi(trx) {
+      if (trx.tanggalISO) return trx.tanggalISO;
+      const bulanMap = {
+        Jan: "01", Feb: "02", Mar: "03", Apr: "04", Mei: "05", Jun: "06",
+        Jul: "07", Agu: "08", Sep: "09", Okt: "10", Nov: "11", Des: "12"
+      };
+      const match = trx.waktu && trx.waktu.match(/(\d{2})\s([A-Za-z]{3})\s(\d{4})/);
+      if (match) {
+        const [, dd, mmm, yyyy] = match;
+        return `${yyyy}-${bulanMap[mmm] || "01"}-${dd}`;
+      }
+      return getLocalISODate();
+    }
+
+    function buatTeksStruk(trx) {
+      const metode = trx.metode || "Cash";
+      const daftarItem = trx.items
+        .map(i => `- ${i.name} (${i.qty}x) : ${formatRupiah(i.price * i.qty)}`)
+        .join("\n");
+
+      return `*STRUK PEMBAYARAN DIGITAL*\n` +
+             `No. Struk: ${trx.id}\n` +
+             `Waktu: ${trx.waktu}\n` +
+             `--------------------------------\n` +
+             `${daftarItem}\n` +
+             `--------------------------------\n` +
+             `*TOTAL : ${formatRupiah(trx.total)}*\n` +
+             `Metode : ${metode}\n` +
+             `Bayar  : ${formatRupiah(trx.bayar)}\n` +
+             `Kembali: ${formatRupiah(trx.kembali)}\n\n` +
+             `Terima kasih telah berbelanja!`;
+    }
+
+    function buatLinkWA(trx) {
+      const waNumber = formatNomorWA(trx.wa);
+      const pesan = encodeURIComponent(buatTeksStruk(trx));
+      return `https://api.whatsapp.com/send?phone=${waNumber}&text=${pesan}`;
+    }
+
+    function buatLinkEmail(trx) {
+      const subject = encodeURIComponent(`Struk Pembayaran ${trx.id} - ${trx.waktu}`);
+      const body = encodeURIComponent(buatTeksStruk(trx).replace(/\*/g, ""));
+      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(trx.email)}&su=${subject}&body=${body}`;
+    }
+
+    function init() {
+      const now = new Date();
+      document.getElementById("tanggalHariIni").textContent = now.toLocaleDateString("id-ID", {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+      });
+
+      const todayISO = getLocalISODate(now);
+      document.getElementById("filterTanggal").value = todayISO;
+      document.getElementById("filterBulan").value = todayISO.slice(0, 7);
+
+      const selectTahun = document.getElementById("filterTahun");
+      const currentYear = now.getFullYear();
+      for (let y = currentYear; y >= currentYear - 5; y--) {
+        const opt = document.createElement("option");
+        opt.value = String(y);
+        opt.textContent = `Tahun ${y}`;
+        selectTahun.appendChild(opt);
+      }
+
+      renderProducts();
+      renderHistory();
+      renderLaporan();
+    }
+
+    function switchTab(tab) {
+      const viewKasir = document.getElementById("viewKasir");
+      const viewRiwayat = document.getElementById("viewRiwayat");
+      const viewLaporan = document.getElementById("viewLaporan");
+
+      const tabKasir = document.getElementById("tabKasir");
+      const tabRiwayat = document.getElementById("tabRiwayat");
+      const tabLaporan = document.getElementById("tabLaporan");
+
+      viewKasir.classList.add("hidden");
+      viewRiwayat.classList.remove("active");
+      viewLaporan.classList.remove("active");
+
+      tabKasir.classList.remove("active");
+      tabRiwayat.classList.remove("active");
+      tabLaporan.classList.remove("active");
+
+      if (tab === "kasir") {
+        viewKasir.classList.remove("hidden");
+        tabKasir.classList.add("active");
+      } else if (tab === "riwayat") {
+        viewRiwayat.classList.add("active");
+        tabRiwayat.classList.add("active");
+        renderHistory();
+      } else if (tab === "laporan") {
+        viewLaporan.classList.add("active");
+        tabLaporan.classList.add("active");
+        renderLaporan();
+      }
+    }
+
+    function renderProducts() {
+      const keyword = document.getElementById("searchInput").value.toLowerCase();
+      const category = document.getElementById("categoryFilter").value;
+      const grid = document.getElementById("productGrid");
+
+      const filtered = products.filter(p => {
+        const matchName = p.name.toLowerCase().includes(keyword);
+        const matchCat = category === "Semua" || p.category === category;
+        return matchName && matchCat;
+      });
+
+      grid.innerHTML = filtered.map(item => `
+        <div class="product-card">
+          <div>
+            <span class="product-tag">${item.category}</span>
+            <h3>${item.name}</h3>
+            <div class="product-price">${formatRupiah(item.price)}</div>
+          </div>
+          <button class="btn-add" onclick="addToCart(${item.id})">+ Tambah</button>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ ...product, qty: 1 });
+      renderCart();
+    }
+
+    function changeQty(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById("uangBayar").value = "";
+      document.getElementById("noWaPelanggan").value = "";
+      document.getElementById("emailPelanggan").value = "";
+      setPaymentMethod("Cash");
+      renderCart();
+    }
+
+    function getTotal() {
+      return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+    }
+
+    function setPaymentMethod(method) {
+      selectedPaymentMethod = method;
+      const btnCash = document.getElementById("btnMethodCash");
+      const btnQris = document.getElementById("btnMethodQris");
+      const cashSection = document.getElementById("cashSection");
+      const qrisSection = document.getElementById("qrisSection");
+
+      if (method === "Cash") {
+        btnCash.classList.add("active");
+        btnQris.classList.remove("active");
+        cashSection.style.display = "block";
+        qrisSection.classList.remove("active");
+      } else {
+        btnQris.classList.add("active");
+        btnCash.classList.remove("active");
+        cashSection.style.display = "none";
+        qrisSection.classList.add("active");
+        updateQrisCode();
+      }
+      hitungKembalian();
+    }
+
+    function updateQrisCode() {
+      const total = getTotal();
+      const qrData = encodeURIComponent(`QRIS-KASIR|NOMINAL:${total}`);
+      document.getElementById("qrisImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${qrData}`;
+    }
+
+    function renderCart() {
+      const list = document.getElementById("cartList");
+      const total = getTotal();
+
+      if (cart.length === 0) {
+        list.innerHTML = `<p style="color: #94a3b8; text-align: center; margin-top: 40px;">Belum ada item dipilih</p>`;
+      } else {
+        list.innerHTML = cart.map(item => `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <h4>${item.name}</h4>
+              <p>${formatRupiah(item.price)} x ${item.qty} = <strong>${formatRupiah(item.price * item.qty)}</strong></p>
+            </div>
+            <div class="qty-controls">
+              <button onclick="changeQty(${item.id}, -1)">-</button>
+              <span>${item.qty}</span>
+              <button onclick="changeQty(${item.id}, 1)">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("totalHarga").textContent = formatRupiah(total);
+      if (selectedPaymentMethod === "QRIS") {
+        updateQrisCode();
+      }
+      hitungKembalian();
+    }
+
+    function hitungKembalian() {
+      const total = getTotal();
+      const btnBayar = document.getElementById("btnBayar");
+
+      if (selectedPaymentMethod === "QRIS") {
+        btnBayar.disabled = total === 0;
+        btnBayar.textContent = "Konfirmasi QRIS & Kirim Struk";
+        return;
+      }
+
+      btnBayar.textContent = "Bayar & Kirim Struk";
+      const bayar = parseInt(document.getElementById("uangBayar").value) || 0;
+      const kembali = bayar - total;
+
+      if (total > 0 && bayar >= total) {
+        document.getElementById("kembalianText").textContent = formatRupiah(kembali);
+        document.getElementById("kembalianText").style.color = "#16a34a";
+        btnBayar.disabled = false;
+      } else {
+        document.getElementById("kembalianText").textContent = total === 0 ? "Rp 0" : "Uang kurang";
+        document.getElementById("kembalianText").style.color = "#dc2626";
+        btnBayar.disabled = true;
+      }
+    }
+
+    function prosesTransaksi() {
+      const total = getTotal();
+      const bayar = selectedPaymentMethod === "QRIS"
+        ? total
+        : (parseInt(document.getElementById("uangBayar").value) || 0);
+      const kembali = bayar - total;
+      const wa = document.getElementById("noWaPelanggan").value.trim();
+      const email = document.getElementById("emailPelanggan").value.trim();
+      const autoRedirect = document.getElementById("autoRedirect").checked;
+      const now = new Date();
+
+      const transaksiBaru = {
+        id: "TRX-" + Date.now().toString().slice(-6),
+        tanggalISO: getLocalISODate(now),
+        waktu: getWaktuLengkap(now),
+        metode: selectedPaymentMethod,
+        items: [...cart],
+        total,
+        bayar,
+        kembali,
+        wa,
+        email
+      };
+
+      const history = JSON.parse(localStorage.getItem("riwayat_kasir") || "[]");
+      history.unshift(transaksiBaru);
+      localStorage.setItem("riwayat_kasir", JSON.stringify(history));
+      renderHistory();
+      renderLaporan();
+
+      tampilkanModalStruk(transaksiBaru);
+
+      if (autoRedirect) {
+        if (wa) {
+          const winWa = window.open(buatLinkWA(transaksiBaru), "_blank");
+          if (!winWa) {
+            alert("Pop-up diblokir browser! Silakan klik tombol hijau 'Kirim Struk ke WhatsApp' di struk.");
+          }
+        }
+        if (email) {
+          setTimeout(() => {
+            window.open(buatLinkEmail(transaksiBaru), "_blank");
+          }, 600);
+        }
+      }
+    }
+
+    function tampilkanModalStruk(trx) {
+      document.getElementById("strukId").textContent = `No: ${trx.id}`;
+      document.getElementById("strukTanggal").textContent = trx.waktu;
+      
+      let kontakText = [];
+      if (trx.wa) kontakText.push(`WA: ${trx.wa}`);
+      if (trx.email) kontakText.push(`Email: ${trx.email}`);
+      document.getElementById("strukKontak").textContent = kontakText.join(" | ");
+
+      document.getElementById("strukItems").innerHTML = trx.items.map(item => `
+        <div class="receipt-line">
+          <span>${item.name} (${item.qty}x)</span>
+          <span>${formatRupiah(item.price * item.qty)}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("strukTotal").textContent = formatRupiah(trx.total);
+      document.getElementById("strukMetode").textContent = trx.metode || "Cash";
+      document.getElementById("strukBayar").textContent = formatRupiah(trx.bayar);
+      document.getElementById("strukKembali").textContent = formatRupiah(trx.kembali);
+
+      const btnWa = document.getElementById("btnKirimWaModal");
+      const btnEmail = document.getElementById("btnKirimEmailModal");
+
+      if (trx.wa) {
+        btnWa.href = buatLinkWA(trx);
+        btnWa.style.display = "block";
+      } else {
+        btnWa.style.display = "none";
+      }
+
+      if (trx.email) {
+        btnEmail.href = buatLinkEmail(trx);
+        btnEmail.style.display = "block";
+      } else {
+        btnEmail.style.display = "none";
+      }
+
+      document.getElementById("receiptModal").classList.add("active");
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem("riwayat_kasir") || "[]");
+      document.getElementById("totalRiwayat").textContent = history.length;
+
+      const totalOmzet = history.reduce((sum, trx) => sum + trx.total, 0);
+      document.getElementById("totalOmzet").textContent = formatRupiah(totalOmzet);
+
+      const tbody = document.getElementById("historyTableBody");
+      if (history.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:24px;">Belum ada riwayat transaksi tersimpan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = history.map((trx, index) => {
+        const ringkasanItem = trx.items.map(i => `${i.name} (${i.qty}x)`).join(", ");
+        let kontakHtml = "";
+        if (trx.wa) kontakHtml += `<a href="${buatLinkWA(trx)}" target="_blank" class="badge-wa">WA: ${trx.wa}</a><br/>`;
+        if (trx.email) kontakHtml += `<a href="${buatLinkEmail(trx)}" target="_blank" class="badge-email">Email: ${trx.email}</a>`;
+        if (!trx.wa && !trx.email) kontakHtml = `<span style="color:#94a3b8; font-size:0.8rem;">-</span>`;
+
+        return `
+          <tr>
+            <td><strong>${trx.id}</strong></td>
+            <td>${trx.waktu}</td>
+            <td>${ringkasanItem}</td>
+            <td><span class="badge-method">${trx.metode || "Cash"}</span></td>
+            <td>
+              <strong>${formatRupiah(trx.total)}</strong><br/>
+              <span style="font-size:0.78rem; color:#64748b;">Bayar: ${formatRupiah(trx.bayar)} | Kembali: ${formatRupiah(trx.kembali)}</span>
+            </td>
+            <td>${kontakHtml}</td>
+            <td>
+              <button class="tab-btn" style="padding:5px 10px; font-size:0.8rem;" onclick="lihatStrukLama(${index})">Lihat Struk</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // ==================== LOGIKA LAPORAN & EXCEL ====================
+    function ubahJenisLaporan() {
+      const jenis = document.getElementById("jenisLaporan").value;
+      document.getElementById("filterTanggal").style.display = jenis === "harian" ? "inline-block" : "none";
+      document.getElementById("filterBulan").style.display = jenis === "bulanan" ? "inline-block" : "none";
+      document.getElementById("filterTahun").style.display = jenis === "tahunan" ? "inline-block" : "none";
+      renderLaporan();
+    }
+
+    function getDataLaporanTerfilter() {
+      const history = JSON.parse(localStorage.getItem("riwayat_kasir") || "[]");
+      const jenis = document.getElementById("jenisLaporan").value;
+
+      let labelPeriode = "Semua Waktu";
+      let filtered = history;
+
+      if (jenis === "harian") {
+        const tgl = document.getElementById("filterTanggal").value;
+        labelPeriode = `Harian (${tgl})`;
+        filtered = history.filter(trx => getTanggalTransaksi(trx) === tgl);
+      } else if (jenis === "bulanan") {
+        const bln = document.getElementById("filterBulan").value;
+        labelPeriode = `Bulanan (${bln})`;
+        filtered = history.filter(trx => getTanggalTransaksi(trx).startsWith(bln));
+      } else if (jenis === "tahunan") {
+        const thn = document.getElementById("filterTahun").value;
+        labelPeriode = `Tahunan (${thn})`;
+        filtered = history.filter(trx => getTanggalTransaksi(trx).startsWith(thn));
+      }
+
+      return { filtered, labelPeriode, jenis };
+    }
+
+    function renderLaporan() {
+      const { filtered, labelPeriode } = getDataLaporanTerfilter();
+      document.getElementById("labelPeriodeAktif").textContent = `Menampilkan: ${labelPeriode}`;
+
+      const totalTrx = filtered.length;
+      const totalItem = filtered.reduce((sum, trx) => {
+        return sum + trx.items.reduce((s, item) => s + item.qty, 0);
+      }, 0);
+      const totalOmzet = filtered.reduce((sum, trx) => sum + trx.total, 0);
+
+      document.getElementById("lapJumlahTrx").textContent = totalTrx;
+      document.getElementById("lapTotalItem").textContent = `${totalItem} pcs`;
+      document.getElementById("lapTotalOmzet").textContent = formatRupiah(totalOmzet);
+
+      const tbody = document.getElementById("laporanTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:24px;">Tidak ada transaksi pada periode ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((trx, idx) => {
+        const detailItem = trx.items.map(i => `${i.name} (${i.qty}x)`).join(", ");
+        const totalQty = trx.items.reduce((s, i) => s + i.qty, 0);
+        const kontak = [trx.wa, trx.email].filter(Boolean).join(" / ") || "-";
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><strong>${trx.id}</strong></td>
+            <td>${trx.waktu}</td>
+            <td><span class="badge-method">${trx.metode || "Cash"}</span></td>
+            <td>${detailItem}</td>
+            <td>${totalQty}</td>
+            <td><strong>${formatRupiah(trx.total)}</strong></td>
+            <td>${kontak}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportLaporanExcel() {
+      const { filtered, labelPeriode, jenis } = getDataLaporanTerfilter();
+
+      if (filtered.length === 0) {
+        alert("Tidak ada data transaksi pada periode ini untuk di-export ke Excel.");
+        return;
+      }
+
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel belum termuat. Pastikan koneksi internet aktif lalu muat ulang halaman.");
+        return;
+      }
+
+      const totalOmzet = filtered.reduce((sum, trx) => sum + trx.total, 0);
+      const totalCash = filtered.filter(t => (t.metode || "Cash") === "Cash").reduce((s, t) => s + t.total, 0);
+      const totalQris = filtered.filter(t => t.metode === "QRIS").reduce((s, t) => s + t.total, 0);
+      const totalItem = filtered.reduce((sum, trx) => sum + trx.items.reduce((s, i) => s + i.qty, 0), 0);
+
+      // Sheet 1: Ringkasan Laporan
+      const ringkasanData = [
+        { Keterangan: "Jenis Laporan", Nilai: labelPeriode },
+        { Keterangan: "Tanggal Cetak Laporan", Nilai: getWaktuLengkap() },
+        { Keterangan: "Total Transaksi", Nilai: filtered.length },
+        { Keterangan: "Total Item Terjual", Nilai: totalItem },
+        { Keterangan: "Total Pembayaran Cash (Rp)", Nilai: totalCash },
+        { Keterangan: "Total Pembayaran QRIS (Rp)", Nilai: totalQris },
+        { Keterangan: "Total Pendapatan Keseluruhan (Rp)", Nilai: totalOmzet }
+      ];
+
+      // Sheet 2: Detail Transaksi
+      const detailData = filtered.map((trx, index) => ({
+        "No": index + 1,
+        "ID Struk": trx.id,
+        "Tanggal": getTanggalTransaksi(trx),
+        "Waktu Lengkap": trx.waktu,
+        "Metode Pembayaran": trx.metode || "Cash",
+        "Detail Pesanan": trx.items.map(i => `${i.name} (${i.qty}x @${i.price})`).join("; "),
+        "Jumlah Item": trx.items.reduce((s, i) => s + i.qty, 0),
+        "Total Tagihan (Rp)": trx.total,
+        "Uang Bayar (Rp)": trx.bayar,
+        "Kembalian (Rp)": trx.kembali,
+        "No. WhatsApp": trx.wa || "-",
+        "Email Pelanggan": trx.email || "-"
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const wsRingkasan = XLSX.utils.json_to_sheet(ringkasanData);
+      const wsDetail = XLSX.utils.json_to_sheet(detailData);
+
+      wsRingkasan["!cols"] = [{ wch: 32 }, { wch: 32 }];
+      wsDetail["!cols"] = [
+        { wch: 5 }, { wch: 14 }, { wch: 14 }, { wch: 24 },
+        { wch: 18 }, { wch: 42 }, { wch: 13 }, { wch: 18 },
+        { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 24 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, wsRingkasan, "Ringkasan Laporan");
+      XLSX.utils.book_append_sheet(wb, wsDetail, "Detail Transaksi");
+
+      const namaFile = `Laporan_Kasir_${jenis}_${getLocalISODate()}.xlsx`;
+      XLSX.writeFile(wb, namaFile);
+    }
+
+    function lihatStrukLama(index) {
+      const history = JSON.parse(localStorage.getItem("riwayat_kasir") || "[]");
+      if (history[index]) {
+        tampilkanModalStruk(history[index]);
+      }
+    }
+
+    function hapusSemuaRiwayat() {
+      if (confirm("Yakin ingin menghapus seluruh riwayat transaksi?")) {
+        localStorage.removeItem("riwayat_kasir");
+        renderHistory();
+        renderLaporan();
+      }
+    }
+
+    function tutupModal() {
+      document.getElementById("receiptModal").classList.remove("active");
+      clearCart();
+    }
+
+    init();
+  </script>
+</body>
+</html>
